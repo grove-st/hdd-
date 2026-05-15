@@ -1,0 +1,819 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSD vs HDD – Cinematic Experience</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Space Grotesk',sans-serif;color:#fff;cursor:default}
+canvas{position:fixed;top:0;left:0;z-index:1}
+
+/* ── LANDING ── */
+#landing{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;transition:opacity 1.2s cubic-bezier(.4,0,.2,1),visibility 1.2s}
+#landing.hidden{opacity:0;visibility:hidden;pointer-events:none}
+
+.landing-sub{font-size:.75rem;letter-spacing:.35em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:2rem;font-weight:300}
+#landing h1{font-size:clamp(3rem,8vw,7.5rem);font-weight:700;letter-spacing:-.04em;text-align:center;line-height:.95;margin-bottom:.4em;color:#fff}
+#landing h1 span{display:block;font-weight:300;font-size:.35em;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.35);margin-top:.8rem}
+.landing-divider{width:40px;height:1px;background:rgba(255,255,255,.15);margin:2rem auto}
+
+.btn-row{display:flex;gap:1.2rem;margin-top:.5rem}
+.pick-btn{position:relative;padding:.9rem 2.8rem;font-family:'Space Grotesk',sans-serif;font-size:.85rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;border:1px solid rgba(255,255,255,.12);border-radius:0;cursor:pointer;overflow:hidden;transition:all .6s cubic-bezier(.4,0,.2,1);background:transparent;color:rgba(255,255,255,.7)}
+.pick-btn:hover{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.3);letter-spacing:.22em}
+.pick-btn::before{content:'';position:absolute;bottom:0;left:50%;width:0;height:1px;background:#fff;transition:all .6s cubic-bezier(.4,0,.2,1);transform:translateX(-50%)}
+.pick-btn:hover::before{width:100%}
+
+/* ── BACK ── */
+#backBtn{position:fixed;top:32px;left:36px;z-index:200;padding:.5rem 0;font-family:'Space Grotesk',sans-serif;font-size:.7rem;font-weight:400;letter-spacing:.25em;text-transform:uppercase;color:rgba(255,255,255,.35);background:none;border:none;cursor:pointer;opacity:0;visibility:hidden;transition:all .8s cubic-bezier(.4,0,.2,1)}
+#backBtn:hover{color:rgba(255,255,255,.8)}
+#backBtn.visible{opacity:1;visibility:visible}
+
+/* ── STEP NAV ── */
+#stepNav{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:1.5rem;opacity:0;visibility:hidden;transition:all .8s cubic-bezier(.4,0,.2,1)}
+#stepNav.visible{opacity:1;visibility:visible}
+#stepNav button{padding:.45rem 1.2rem;font-family:'Space Grotesk',sans-serif;font-size:.65rem;font-weight:400;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.4);background:none;border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:all .5s cubic-bezier(.4,0,.2,1)}
+#stepNav button:hover{color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.2)}
+#stepNav button:disabled{opacity:.15;cursor:default}
+#stepLabel{font-size:.6rem;color:rgba(255,255,255,.2);letter-spacing:.15em;min-width:40px;text-align:center}
+.dot-row{display:flex;gap:8px;align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.1);transition:all .6s cubic-bezier(.4,0,.2,1);cursor:pointer}
+.dot.active{background:rgba(255,255,255,.7);transform:scale(1.5);box-shadow:0 0 12px rgba(255,255,255,.3)}
+
+/* ── STEP CARD ── */
+#stepCard{position:fixed;top:50%;right:5%;transform:translateY(-50%) translateX(20px);z-index:170;padding:2rem 2.2rem;background:rgba(255,255,255,.03);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid rgba(255,255,255,.06);max-width:320px;opacity:0;transition:all .8s cubic-bezier(.4,0,.2,1);pointer-events:none}
+#stepCard.show{opacity:1;transform:translateY(-50%) translateX(0)}
+#stepCard h3{font-size:.65rem;font-weight:500;letter-spacing:.25em;text-transform:uppercase;margin-bottom:.8rem;color:rgba(255,255,255,.5)}
+#stepCard p{font-size:.82rem;color:rgba(255,255,255,.4);line-height:1.75;font-weight:300}
+
+/* ── STATS ── */
+#statsBar{position:fixed;bottom:0;left:0;right:0;z-index:160;display:flex;justify-content:center;gap:4rem;padding:1.2rem 2rem;background:linear-gradient(0deg,rgba(0,0,0,.9) 40%,transparent);opacity:0;transition:opacity .8s cubic-bezier(.4,0,.2,1);pointer-events:none}
+#statsBar.show{opacity:1}
+.stat{text-align:center}
+.stat .val{font-size:1.1rem;font-weight:600;letter-spacing:-.02em;color:rgba(255,255,255,.8)}
+.stat .lbl{font-size:.55rem;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:.15em;margin-top:4px}
+
+/* ── SCENE TITLE ── */
+#sceneTitle{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:180;font-size:clamp(4rem,12vw,10rem);font-weight:700;letter-spacing:-.05em;opacity:0;transition:opacity .6s cubic-bezier(.4,0,.2,1);pointer-events:none;color:#fff}
+
+/* ── CORNER LABEL ── */
+#cornerLabel{position:fixed;top:36px;right:40px;z-index:200;font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.15);opacity:0;transition:opacity .8s cubic-bezier(.4,0,.2,1)}
+#cornerLabel.visible{opacity:1}
+
+/* ── VIGNETTE ── */
+#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.6) 100%)}
+</style>
+</head>
+<body>
+
+<div id="vignette"></div>
+
+<!-- Landing -->
+<div id="landing">
+  <div class="landing-sub">Interactive Experience</div>
+  <h1>SSD vs HDD<span>Explore the architecture of modern storage</span></h1>
+  <div class="landing-divider"></div>
+  <div class="btn-row">
+    <button class="pick-btn" onclick="startScene('ssd')">Solid State</button>
+    <button class="pick-btn" onclick="startScene('hdd')">Hard Drive</button>
+  </div>
+</div>
+
+<button id="backBtn" onclick="goBack()">← Back</button>
+<div id="cornerLabel">SSD — Solid State Drive</div>
+
+<!-- Step navigation -->
+<div id="stepNav">
+  <button id="prevBtn" onclick="prevStep()">Prev</button>
+  <div class="dot-row" id="dotRow"></div>
+  <span id="stepLabel">1 / 5</span>
+  <button id="nextBtn" onclick="nextStep()">Next</button>
+</div>
+
+<div id="stepCard"><h3 id="stepCardTitle"></h3><p id="stepCardText"></p></div>
+
+<div id="statsBar">
+  <div class="stat"><div class="val" id="s1">—</div><div class="lbl" id="l1"></div></div>
+  <div class="stat"><div class="val" id="s2">—</div><div class="lbl" id="l2"></div></div>
+  <div class="stat"><div class="val" id="s3">—</div><div class="lbl" id="l3"></div></div>
+  <div class="stat"><div class="val" id="s4">—</div><div class="lbl" id="l4"></div></div>
+</div>
+
+<div id="sceneTitle"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+/* ═══════ GLOBALS ═══════ */
+let scene, camera, renderer, composer, controls, clock;
+let currentMode = null;
+let ssdGroup, hddGroup, floorMirror, fogParticles;
+let animPhase = 0, animTime = 0;
+let rimLightSSD, rimLightHDD, backGlow;
+const v3 = new THREE.Vector3();
+const lerpSpeed = 1.2;
+
+/* ═══════ STEP DATA ═══════ */
+const ssdSteps = [
+  { title: 'Overview', text: 'Die Samsung 990 EVO im Showroom. Eine kompakte M.2-Platine ohne bewegliche Teile – ultraschnell, lautlos, effizient.', cam:[0, 2.2, 5.5], target:[0, 0.3, 0] },
+  { title: 'NAND Flash', text: '176-Layer 3D V-NAND speichert Daten elektrisch in Floating-Gate-Transistoren. Jede Zelle hält mehrere Bits – gestapelt in vertikalen Schichten.', cam:[-1.5, 1.8, 3.2], target:[-0.2, 0.3, 0.5] },
+  { title: 'Controller', text: 'Das Gehirn der SSD. Koordiniert Millionen NAND-Zellen, steuert Wear-Leveling und Error Correction mit eigener ARM-CPU.', cam:[-3, 1.5, 2.5], target:[-1.5, 0.2, -0.7] },
+  { title: 'DRAM Cache', text: 'LPDDR4 Cache beschleunigt die Flash Translation Layer – die Zuordnungstabelle für blitzschnelle Random-Read-Zugriffe.', cam:[2, 1.4, 2.8], target:[0.5, 0.2, -0.7] },
+  { title: 'M.2 Interface', text: 'PCIe 5.0 x4 mit NVMe-Protokoll: bis zu 5.000 MB/s sequenzielles Lesen. 30x schneller als eine mechanische Festplatte.', cam:[0, 0.8, -3], target:[0, 0.1, -1.3] }
+];
+const hddSteps = [
+  { title: 'Overview', text: 'Die mechanische Festplatte im Showroom. Magnetscheiben, Spindelmotor und Aktuatorarm – bewährte Technik, physische Grenzen.', cam:[0, 3, 6], target:[0, 0.5, 0] },
+  { title: 'Platter', text: 'Aluminium-Scheiben mit magnetischer Beschichtung. 7.200 Umdrehungen pro Minute – Daten als Magnetisierungsmuster auf konzentrischen Spuren.', cam:[-1, 3.5, 3], target:[-0.3, 0.5, 0] },
+  { title: 'Read/Write Head', text: 'Schwebt 3 Nanometer über der Oberfläche. Dünner als ein DNA-Strang. Ein Head-Crash bedeutet irreversiblen Datenverlust.', cam:[-1.5, 1.5, 2.5], target:[-0.5, 0.7, 0.2] },
+  { title: 'Spindle Motor', text: 'Bürstenloser Motor mit konstanter Drehzahl. 6–8 Watt Verbrauch – das Dreifache einer modernen NVMe-SSD.', cam:[-2, 1.2, 2], target:[-0.3, 0.3, 0] },
+  { title: 'Actuator', text: 'Elektromagnetischer Arm positioniert den Kopf über der richtigen Spur. Seek Time: 4–8 ms – eine Ewigkeit verglichen mit 0.05 ms bei SSDs.', cam:[3.5, 2, 2], target:[1.4, 0.6, -0.6] }
+];
+
+let currentStep = 0, stepData = [];
+let camTargetVec = new THREE.Vector3();
+let camPosVec = new THREE.Vector3();
+let isTransitioning = false;
+
+/* ═══════ INIT ═══════ */
+function init() {
+  clock = new THREE.Clock();
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000000);
+
+  camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.1, 200);
+  camera.position.set(0, 2, 8);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference:'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+
+  // Bloom
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.55, 0.65, 0.85);
+  composer.addPass(bloom);
+
+  // Controls – very smooth
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.04;
+  controls.enabled = false;
+  controls.minDistance = 2;
+  controls.maxDistance = 15;
+  controls.enablePan = false;
+  controls.autoRotate = false;
+  controls.maxPolarAngle = Math.PI * 0.55;
+
+  // ── LIGHTING (cinematic) ──
+  // Soft ambient
+  scene.add(new THREE.AmbientLight(0x1a1a2a, 0.8));
+
+  // Key light (warm, from top-right)
+  const key = new THREE.DirectionalLight(0xffeedd, 1.6);
+  key.position.set(4, 6, 3);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.camera.near = 0.5;
+  key.shadow.camera.far = 20;
+  key.shadow.camera.left = -5;
+  key.shadow.camera.right = 5;
+  key.shadow.camera.top = 5;
+  key.shadow.camera.bottom = -5;
+  key.shadow.bias = -0.002;
+  scene.add(key);
+
+  // Fill light (cool, from left)
+  const fill = new THREE.DirectionalLight(0x8899bb, 0.4);
+  fill.position.set(-5, 3, 2);
+  scene.add(fill);
+
+  // Rim lights – these create the cinematic edge glow
+  rimLightSSD = new THREE.PointLight(0x00aaff, 0, 18);
+  rimLightSSD.position.set(-3, 1, -3);
+  scene.add(rimLightSSD);
+
+  rimLightHDD = new THREE.PointLight(0xff3355, 0, 18);
+  rimLightHDD.position.set(-3, 1, -3);
+  scene.add(rimLightHDD);
+
+  // Back glow (creates the halo)
+  backGlow = new THREE.PointLight(0xffffff, 0, 14);
+  backGlow.position.set(0, 0.8, -3.5);
+  scene.add(backGlow);
+
+  // Subtle hemisphere light to lift dark faces so models don't disappear
+  const hemi = new THREE.HemisphereLight(0x99aaff, 0x080810, 0.55);
+  scene.add(hemi);
+
+  // Under-light for reflections
+  const underLight = new THREE.PointLight(0x223344, 0.8, 10);
+  underLight.position.set(0, -1, 2);
+  scene.add(underLight);
+
+  // ── REFLECTIVE FLOOR ──
+  createFloor();
+
+  // ── FOG PARTICLES ──
+  createFogParticles();
+
+  // ── MODELS ──
+  ssdGroup = buildSSD();
+  ssdGroup.visible = false;
+  scene.add(ssdGroup);
+
+  hddGroup = buildHDD();
+  hddGroup.visible = false;
+  scene.add(hddGroup);
+
+  window.addEventListener('resize', onResize);
+  document.addEventListener('keydown', onKey);
+  setTimeout(() => document.getElementById('landing').style.opacity = '1', 100);
+  animate();
+}
+
+/* ═══════ REFLECTIVE FLOOR ═══════ */
+function createFloor() {
+  const geo = new THREE.PlaneGeometry(60, 60);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x000000,
+    roughness: 0.15,
+    metalness: 0.85,
+    envMapIntensity: 0.5
+  });
+  floorMirror = new THREE.Mesh(geo, mat);
+  floorMirror.rotation.x = -Math.PI / 2;
+  floorMirror.position.y = -0.25;
+  floorMirror.receiveShadow = true;
+  scene.add(floorMirror);
+
+  // Subtle grid lines
+  const gridHelper = new THREE.GridHelper(30, 60, 0x111111, 0x080808);
+  gridHelper.position.y = -0.24;
+  scene.add(gridHelper);
+}
+
+/* ═══════ FOG / ATMOSPHERE PARTICLES ═══════ */
+function createFogParticles() {
+  const count = 400;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    pos[i*3]   = (Math.random() - 0.5) * 20;
+    pos[i*3+1] = Math.random() * 4 - 0.5;
+    pos[i*3+2] = (Math.random() - 0.5) * 20;
+    sizes[i] = Math.random() * 0.08 + 0.02;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+  const mat = new THREE.PointsMaterial({
+    color: 0x334455,
+    size: 0.05,
+    transparent: true,
+    opacity: 0.25,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  fogParticles = new THREE.Points(geo, mat);
+  scene.add(fogParticles);
+}
+
+/* ═══════ SSD MODEL ═══════ */
+function buildSSD() {
+  const g = new THREE.Group();
+
+  // PCB
+  const pcbGeo = new THREE.BoxGeometry(5.5, 0.1, 2.8);
+  const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0d2818, roughness: 0.55, metalness: 0.35 });
+  const pcb = new THREE.Mesh(pcbGeo, pcbMat);
+  pcb.castShadow = true;
+  pcb.receiveShadow = true;
+  g.add(pcb);
+
+  // Neon silhouette outline to make the SSD clearly visible
+  const sEdgeGeo = new THREE.BoxGeometry(5.8, 0.14, 3.05);
+  const sEdgeMat = new THREE.MeshBasicMaterial({ color: 0x00e0ff, transparent: true, opacity: 0.28 });
+  const sEdge = new THREE.Mesh(sEdgeGeo, sEdgeMat);
+  sEdge.position.y = 0.06;
+  sEdge.userData.pulse = true;
+  g.add(sEdge);
+
+  // PCB traces
+  for (let i = 0; i < 25; i++) {
+    const w = 0.4 + Math.random() * 2;
+    const tGeo = new THREE.BoxGeometry(w, 0.003, 0.015);
+    const tMat = new THREE.MeshStandardMaterial({ color: 0x1a6633, emissive: 0x0a3318, emissiveIntensity: 0.2, metalness: 0.8, roughness: 0.3 });
+    const t = new THREE.Mesh(tGeo, tMat);
+    t.position.set((Math.random()-.5)*4.5, 0.053, (Math.random()-.5)*2.3);
+    if (Math.random() > 0.5) t.rotation.y = Math.PI/2;
+    g.add(t);
+  }
+
+  // NAND chips
+  for (let i = 0; i < 4; i++) {
+    const cGeo = new THREE.BoxGeometry(1.0, 0.09, 1.1);
+    const cMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.15, metalness: 0.6 });
+    const chip = new THREE.Mesh(cGeo, cMat);
+    chip.position.set(-1.5 + i * 1.15, 0.15, 0.5);
+    chip.castShadow = true;
+    g.add(chip);
+
+    // Subtle chip surface reflection
+    const refGeo = new THREE.PlaneGeometry(0.85, 0.95);
+    const refMat = new THREE.MeshStandardMaterial({ color: 0x111115, roughness: 0.05, metalness: 0.95 });
+    const ref = new THREE.Mesh(refGeo, refMat);
+    ref.position.set(-1.5 + i * 1.15, 0.2, 0.5);
+    ref.rotation.x = -Math.PI / 2;
+    g.add(ref);
+
+    // Tiny label glow
+    const lGeo = new THREE.PlaneGeometry(0.5, 0.06);
+    const lMat = new THREE.MeshBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0.15 });
+    const label = new THREE.Mesh(lGeo, lMat);
+    label.position.set(-1.5 + i * 1.15, 0.201, 0.5);
+    label.rotation.x = -Math.PI / 2;
+    label.userData.pulse = true;
+    g.add(label);
+
+    // Solder pads
+    for (let j = 0; j < 8; j++) {
+      const pGeo = new THREE.BoxGeometry(0.04, 0.015, 0.04);
+      const pMat = new THREE.MeshStandardMaterial({ color: 0xc0a050, metalness: 0.95, roughness: 0.1 });
+      const pad = new THREE.Mesh(pGeo, pMat);
+      pad.position.set(-1.5 + i * 1.15 - 0.4 + j * 0.11, 0.06, 1.08);
+      g.add(pad);
+    }
+  }
+
+  // Controller
+  const ctrlGeo = new THREE.BoxGeometry(0.9, 0.1, 0.9);
+  const ctrlMat = new THREE.MeshStandardMaterial({ color: 0x0c0c14, roughness: 0.1, metalness: 0.7 });
+  const ctrl = new THREE.Mesh(ctrlGeo, ctrlMat);
+  ctrl.position.set(-1.5, 0.15, -0.7);
+  ctrl.castShadow = true;
+  g.add(ctrl);
+
+  // Controller die (tiny reflective square)
+  const dieGeo = new THREE.PlaneGeometry(0.35, 0.35);
+  const dieMat = new THREE.MeshStandardMaterial({ color: 0x1a1a30, roughness: 0.02, metalness: 0.98 });
+  const die = new THREE.Mesh(dieGeo, dieMat);
+  die.position.set(-1.5, 0.201, -0.7);
+  die.rotation.x = -Math.PI / 2;
+  g.add(die);
+
+  // DRAM
+  const dramGeo = new THREE.BoxGeometry(0.55, 0.07, 0.4);
+  const dramMat = new THREE.MeshStandardMaterial({ color: 0x0e0e0e, roughness: 0.15, metalness: 0.65 });
+  const dram = new THREE.Mesh(dramGeo, dramMat);
+  dram.position.set(0.5, 0.14, -0.7);
+  dram.castShadow = true;
+  g.add(dram);
+
+  // M.2 gold contacts
+  for (let i = 0; i < 35; i++) {
+    const cGeo = new THREE.BoxGeometry(0.03, 0.008, 0.13);
+    const cMat = new THREE.MeshStandardMaterial({ color: 0xdaaf37, metalness: 0.97, roughness: 0.08 });
+    const c = new THREE.Mesh(cGeo, cMat);
+    c.position.set(-2.55 + i * 0.075, 0.005, -1.32);
+    g.add(c);
+  }
+
+  // Top label (Samsung-style dark sticker)
+  const stickerGeo = new THREE.BoxGeometry(5.3, 0.01, 2.6);
+  const stickerMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.3, metalness: 0.2 });
+  const sticker = new THREE.Mesh(stickerGeo, stickerMat);
+  sticker.position.y = 0.35;
+  sticker.visible = false; // just for shadow
+  g.add(sticker);
+
+  // Passive components (tiny resistors/capacitors)
+  for (let i = 0; i < 15; i++) {
+    const rGeo = new THREE.BoxGeometry(0.08, 0.04, 0.04);
+    const rMat = new THREE.MeshStandardMaterial({ color: i%2===0 ? 0x332211 : 0x111111, roughness: 0.4, metalness: 0.5 });
+    const r = new THREE.Mesh(rGeo, rMat);
+    r.position.set((Math.random()-.5)*4, 0.07, (Math.random()-.5)*2.2);
+    g.add(r);
+  }
+
+  g.position.y = 0.25;
+  return g;
+}
+
+/* ═══════ HDD MODEL ═══════ */
+function buildHDD() {
+  const g = new THREE.Group();
+
+  // Base chassis
+  const baseGeo = new THREE.BoxGeometry(4.5, 0.25, 3.8);
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x7a8398, roughness: 0.28, metalness: 0.92, emissive: 0x2a1a3a, emissiveIntensity: 0.08 });
+  const base = new THREE.Mesh(baseGeo, baseMat);
+  base.castShadow = true;
+  base.receiveShadow = true;
+  g.add(base);
+
+  // Inner cavity (darker recess)
+  const cavGeo = new THREE.BoxGeometry(4.2, 0.05, 3.5);
+  const cavMat = new THREE.MeshStandardMaterial({ color: 0x30333a, roughness: 0.5, metalness: 0.7 });
+  const cav = new THREE.Mesh(cavGeo, cavMat);
+  cav.position.y = 0.14;
+  g.add(cav);
+
+  // Platters
+  const platters = [];
+  for (let i = 0; i < 3; i++) {
+    const pGeo = new THREE.CylinderGeometry(1.5, 1.5, 0.035, 80);
+    const pMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc0c0d0,
+      roughness: 0.02,
+      metalness: 0.99,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      reflectivity: 1.0
+    });
+    const platter = new THREE.Mesh(pGeo, pMat);
+    platter.position.set(-0.3, 0.28 + i * 0.16, 0);
+    platter.castShadow = true;
+    g.add(platter);
+    platters.push(platter);
+
+    // Concentric tracks (subtle)
+    for (let r = 0.25; r < 1.45; r += 0.12) {
+      const tGeo = new THREE.TorusGeometry(r, 0.001, 4, 80);
+      const tMat = new THREE.MeshBasicMaterial({ color: 0xaaaacc, transparent: true, opacity: 0.08 });
+      const track = new THREE.Mesh(tGeo, tMat);
+      track.position.set(-0.3, 0.30 + i * 0.16, 0);
+      track.rotation.x = Math.PI / 2;
+      g.add(track);
+    }
+
+    // Center hub
+    const hGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 32);
+    const hMat = new THREE.MeshStandardMaterial({ color: 0x505060, metalness: 0.9, roughness: 0.15 });
+    const hub = new THREE.Mesh(hGeo, hMat);
+    hub.position.set(-0.3, 0.30 + i * 0.16, 0);
+    g.add(hub);
+  }
+  g.userData.platters = platters;
+
+  // Spindle center
+  const spGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.8, 20);
+  const spMat = new THREE.MeshStandardMaterial({ color: 0x707080, metalness: 0.92, roughness: 0.1 });
+  const spindle = new THREE.Mesh(spGeo, spMat);
+  spindle.position.set(-0.3, 0.5, 0);
+  g.add(spindle);
+
+  // Actuator arm group
+  const armGroup = new THREE.Group();
+  armGroup.position.set(1.6, 0.55, -0.8);
+
+  const pivGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.65, 20);
+  const pivMat = new THREE.MeshStandardMaterial({ color: 0x60606a, metalness: 0.9, roughness: 0.15 });
+  armGroup.add(new THREE.Mesh(pivGeo, pivMat));
+
+  // Arm
+  const armGeo = new THREE.BoxGeometry(2.2, 0.04, 0.1);
+  const armMat = new THREE.MeshStandardMaterial({ color: 0x808898, metalness: 0.85, roughness: 0.2 });
+  const arm = new THREE.Mesh(armGeo, armMat);
+  arm.position.set(-1.1, 0.06, 0);
+  arm.castShadow = true;
+  armGroup.add(arm);
+
+  // Head slider
+  const headGeo = new THREE.BoxGeometry(0.12, 0.02, 0.2);
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xbbbbcc, metalness: 0.9, roughness: 0.1 });
+  const head = new THREE.Mesh(headGeo, headMat);
+  head.position.set(-2.15, 0.04, 0);
+  armGroup.add(head);
+
+  // Head read laser glow
+  const laserGeo = new THREE.SphereGeometry(0.03, 8, 8);
+  const laserMat = new THREE.MeshBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.95 });
+  const laser = new THREE.Mesh(laserGeo, laserMat);
+  laser.position.set(-2.15, 0.025, 0);
+  laser.userData.pulse = true;
+  armGroup.add(laser);
+
+  // Head light cone
+  const coneGeo = new THREE.ConeGeometry(0.04, 0.15, 8);
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xff3333, transparent: true, opacity: 0.12 });
+  const cone = new THREE.Mesh(coneGeo, coneMat);
+  cone.position.set(-2.15, -0.05, 0);
+  cone.userData.pulse = true;
+  armGroup.add(cone);
+
+  g.add(armGroup);
+  g.userData.armGroup = armGroup;
+
+  // Voice coil magnet
+  const magGeo = new THREE.BoxGeometry(0.7, 0.35, 0.5);
+  const magMat = new THREE.MeshStandardMaterial({ color: 0x505060, metalness: 0.85, roughness: 0.25 });
+  const magnet = new THREE.Mesh(magGeo, magMat);
+  magnet.position.set(1.6, 0.75, -0.8);
+  magnet.castShadow = true;
+  g.add(magnet);
+
+  // Screws (corner details)
+  const screwPositions = [[2.0,0.14,1.7],[-2.0,0.14,1.7],[2.0,0.14,-1.7],[-2.0,0.14,-1.7],[-0.3,0.14,0]];
+  screwPositions.forEach(p => {
+    const sGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.03, 12);
+    const sMat = new THREE.MeshStandardMaterial({ color: 0x888890, metalness: 0.95, roughness: 0.1 });
+    const screw = new THREE.Mesh(sGeo, sMat);
+    screw.position.set(p[0], p[1], p[2]);
+    g.add(screw);
+    // Cross slot
+    const slotGeo = new THREE.BoxGeometry(0.06, 0.005, 0.01);
+    const slotMat = new THREE.MeshBasicMaterial({ color: 0x333333 });
+    const slot = new THREE.Mesh(slotGeo, slotMat);
+    slot.position.set(p[0], p[1]+0.016, p[2]);
+    g.add(slot);
+  });
+
+  // Bottom PCB
+  const pcbGeo = new THREE.BoxGeometry(4.3, 0.04, 3.5);
+  const pcbMat = new THREE.MeshStandardMaterial({ color: 0x143a20, roughness: 0.5, metalness: 0.3 });
+  const pcb = new THREE.Mesh(pcbGeo, pcbMat);
+  pcb.position.y = -0.16;
+  g.add(pcb);
+
+  // SATA connector
+  for (let i = 0; i < 15; i++) {
+    const cGeo = new THREE.BoxGeometry(0.04, 0.06, 0.1);
+    const cMat = new THREE.MeshStandardMaterial({ color: 0xdaaf37, metalness: 0.95, roughness: 0.08 });
+    const c = new THREE.Mesh(cGeo, cMat);
+    c.position.set(-1.8 + i * 0.1, -0.1, 1.85);
+    g.add(c);
+  }
+
+  g.position.y = 0.25;
+  return g;
+}
+
+/* ═══════ STEP NAVIGATION ═══════ */
+function buildDots() {
+  const row = document.getElementById('dotRow');
+  row.innerHTML = '';
+  stepData.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.addEventListener('click', () => goToStep(i));
+    row.appendChild(d);
+  });
+}
+
+function updateStepUI() {
+  const card = document.getElementById('stepCard');
+  const step = stepData[currentStep];
+  card.classList.remove('show');
+  setTimeout(() => {
+    document.getElementById('stepCardTitle').textContent = step.title;
+    document.getElementById('stepCardText').textContent = step.text;
+    card.classList.add('show');
+  }, 400);
+
+  document.getElementById('stepLabel').textContent = (currentStep+1) + ' / ' + stepData.length;
+  document.getElementById('prevBtn').disabled = currentStep === 0;
+  document.getElementById('nextBtn').disabled = currentStep === stepData.length - 1;
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentStep));
+
+  camPosVec.set(step.cam[0], step.cam[1], step.cam[2]);
+  camTargetVec.set(step.target[0], step.target[1], step.target[2]);
+  isTransitioning = true;
+  setTimeout(() => { isTransitioning = false; }, 2500);
+}
+
+function goToStep(i) {
+  if (i < 0 || i >= stepData.length) return;
+  currentStep = i;
+  updateStepUI();
+}
+
+window.nextStep = () => goToStep(currentStep + 1);
+window.prevStep = () => goToStep(currentStep - 1);
+
+function onKey(e) {
+  if (!currentMode) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goToStep(currentStep+1); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); goToStep(currentStep-1); }
+  if (e.key === 'Escape') goBack();
+}
+
+/* ═══════ SCENE MANAGEMENT ═══════ */
+window.startScene = function(mode) {
+  currentMode = mode;
+  animPhase = 0;
+  animTime = 0;
+  currentStep = 0;
+
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('backBtn').classList.add('visible');
+  document.getElementById('cornerLabel').classList.add('visible');
+  document.getElementById('cornerLabel').textContent = mode === 'ssd' ? 'SSD — Solid State Drive' : 'HDD — Hard Disk Drive';
+
+  // Title flash
+  const title = document.getElementById('sceneTitle');
+  title.textContent = mode === 'ssd' ? 'SSD' : 'HDD';
+  title.style.opacity = '1';
+  setTimeout(() => { title.style.opacity = '0'; }, 2000);
+
+  if (mode === 'ssd') {
+    ssdGroup.visible = true;
+    hddGroup.visible = false;
+    ssdGroup.scale.setScalar(0.01);
+    stepData = ssdSteps;
+    rimLightSSD.intensity = 3;
+    rimLightHDD.intensity = 0;
+    backGlow.intensity = 1.5;
+    backGlow.color.set(0x0044aa);
+    showStats('ssd');
+  } else {
+    hddGroup.visible = true;
+    ssdGroup.visible = false;
+    hddGroup.scale.setScalar(0.01);
+    stepData = hddSteps;
+    rimLightSSD.intensity = 0;
+    rimLightHDD.intensity = 3;
+    backGlow.intensity = 1.5;
+    backGlow.color.set(0x660000);
+    showStats('hdd');
+  }
+
+  camera.position.set(0, 5, 12);
+  controls.target.set(0, 0, 0);
+  camPosVec.set(stepData[0].cam[0], stepData[0].cam[1], stepData[0].cam[2]);
+  camTargetVec.set(stepData[0].target[0], stepData[0].target[1], stepData[0].target[2]);
+  isTransitioning = true;
+
+  buildDots();
+  controls.enabled = false;
+
+  setTimeout(() => {
+    controls.enabled = true;
+    document.getElementById('stepNav').classList.add('visible');
+    isTransitioning = false;
+    updateStepUI();
+  }, 3500);
+};
+
+window.goBack = function() {
+  currentMode = null;
+  animPhase = 0;
+  ssdGroup.visible = false;
+  hddGroup.visible = false;
+  rimLightSSD.intensity = 0;
+  rimLightHDD.intensity = 0;
+  backGlow.intensity = 0;
+  document.getElementById('backBtn').classList.remove('visible');
+  document.getElementById('stepNav').classList.remove('visible');
+  document.getElementById('stepCard').classList.remove('show');
+  document.getElementById('cornerLabel').classList.remove('visible');
+  document.getElementById('landing').classList.remove('hidden');
+  document.getElementById('statsBar').classList.remove('show');
+  controls.enabled = false;
+  camera.position.set(0, 2, 8);
+  controls.target.set(0, 0, 0);
+};
+
+/* ═══════ STATS ═══════ */
+function showStats(mode) {
+  if (mode === 'ssd') {
+    setS('s1','5.000 MB/s','l1','Seq. Read');
+    setS('s2','0.05 ms','l2','Latency');
+    setS('s3','0 dB','l3','Noise');
+    setS('s4','2.5 W','l4','Power');
+  } else {
+    setS('s1','160 MB/s','l1','Seq. Read');
+    setS('s2','4–8 ms','l2','Latency');
+    setS('s3','28 dB','l3','Noise');
+    setS('s4','6.8 W','l4','Power');
+  }
+  setTimeout(() => document.getElementById('statsBar').classList.add('show'), 3000);
+}
+function setS(vi,vv,li,lv){ document.getElementById(vi).textContent=vv; document.getElementById(li).textContent=lv; }
+
+/* ═══════ ANIMATION LOOP ═══════ */
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  const t = clock.getElapsedTime();
+  animTime += dt;
+
+  // Fog particles drift
+  if (fogParticles) {
+    const pos = fogParticles.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      pos.array[i*3] += Math.sin(t * 0.1 + i) * 0.001;
+      pos.array[i*3+1] += Math.cos(t * 0.15 + i * 0.5) * 0.0005;
+    }
+    pos.needsUpdate = true;
+    fogParticles.rotation.y += 0.00005;
+  }
+
+  if (currentMode === 'ssd') animateSSD(dt, t);
+  if (currentMode === 'hdd') animateHDD(dt, t);
+
+  controls.update();
+  composer.render();
+}
+
+function animateSSD(dt, t) {
+  // Intro scale
+  if (animPhase === 0) {
+    const s = THREE.MathUtils.lerp(ssdGroup.scale.x, 1.0, dt * 1.5);
+    ssdGroup.scale.setScalar(Math.min(s, 1.0));
+    if (ssdGroup.scale.x > 0.98) animPhase = 1;
+  }
+
+  // Camera
+  if (isTransitioning || animPhase === 0) {
+    camera.position.lerp(camPosVec, dt * lerpSpeed);
+    controls.target.lerp(camTargetVec, dt * lerpSpeed);
+  }
+
+  // Very slow idle rotation
+  ssdGroup.rotation.y += 0.0004;
+
+  // Pulse elements
+  ssdGroup.traverse(c => {
+    if (c.userData && c.userData.pulse) {
+      c.material.opacity = 0.1 + Math.sin(t * 2) * 0.08;
+    }
+  });
+
+  // Rim light breathing
+  rimLightSSD.intensity = 2.5 + Math.sin(t * 0.5) * 0.8;
+  backGlow.intensity = 1.2 + Math.sin(t * 0.3) * 0.4;
+}
+
+function animateHDD(dt, t) {
+  // Intro scale
+  if (animPhase === 0) {
+    const s = THREE.MathUtils.lerp(hddGroup.scale.x, 1.0, dt * 1.5);
+    hddGroup.scale.setScalar(Math.min(s, 1.0));
+    if (hddGroup.scale.x > 0.98) animPhase = 1;
+  }
+
+  // Camera
+  if (isTransitioning || animPhase === 0) {
+    camera.position.lerp(camPosVec, dt * lerpSpeed);
+    controls.target.lerp(camTargetVec, dt * lerpSpeed);
+  }
+
+  // Platters rotation
+  if (hddGroup.userData.platters) {
+    hddGroup.userData.platters.forEach(p => p.rotation.y += 0.025);
+  }
+
+  // Arm seek
+  if (hddGroup.userData.armGroup) {
+    hddGroup.userData.armGroup.rotation.y = Math.sin(t * 0.6) * 0.3;
+  }
+
+  // Pulse elements
+  hddGroup.traverse(c => {
+    if (c.userData && c.userData.pulse) {
+      c.material.opacity = 0.35 + Math.sin(t * 5) * 0.35;
+    }
+  });
+
+  // Very slow idle rotation
+  hddGroup.rotation.y += 0.0003;
+
+  // Rim light
+  rimLightHDD.intensity = 2.5 + Math.sin(t * 0.5) * 0.8;
+  backGlow.intensity = 1.2 + Math.sin(t * 0.3) * 0.4;
+}
+
+/* ═══════ RESIZE ═══════ */
+function onResize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+}
+
+/* ═══════ START ═══════ */
+init();
+</script>
+</body>
+</html>
